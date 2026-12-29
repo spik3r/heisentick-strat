@@ -192,6 +192,23 @@ func bidAskAdmitSource(source string, cfg dsl.Config, route PaperRoute) error {
 	return nil
 }
 
+// A unit of quantity must have a USD price. No FX conversion, lot multiplier
+// or inferred provider mapping is available in this paper model.
+func bidAskProductSupported(route PaperRoute, product BidAskProduct) bool {
+	if product.Provider != "oanda-v20" || product.AccountCurrency != "USD" || product.Multiplier != "1" {
+		return false
+	}
+	switch route.Symbol {
+	case "XAUUSD":
+		return product.Instrument == "XAU_USD" && product.PriceUnit == "USD/troy-ounce" && product.QuantityUnit == "troy-ounce"
+	case "EURUSD", "GBPUSD", "AUDUSD":
+		base := route.Symbol[:3]
+		return route.Timeframe == "5m" && product.Instrument == base+"_USD" && product.PriceUnit == "USD/"+base && product.QuantityUnit == base
+	default:
+		return false
+	}
+}
+
 func prepareBidAsk(r PaperBidAskRequest, admitSource bool) (*PreparedRun, BidAskBinding, error) {
 	var binding BidAskBinding
 	if r.Schema != PaperBidAskRequestSchema || !utf8.ValidString(r.Source) || len(r.Source) == 0 || len(r.Source) > PaperBidAskMaxSourceBytes || len(r.Records) > PaperBidAskMaxRecords {
@@ -200,7 +217,7 @@ func prepareBidAsk(r PaperBidAskRequest, admitSource bool) (*PreparedRun, BidAsk
 	if !bidAskDigestValid(r.Identity.ArtifactDigest) || !bidAskDigestValid(r.Identity.PrincipalDigest) || !bidAskDigestValid(r.Identity.AccountDigest) || !bidAskDigestValid(r.Identity.RunID) || !bidAskDigestValid(r.Identity.Epoch) || !bidAskDigestValid(r.Product.AttestationDigest) {
 		return nil, binding, bidAskError("IDENTITY")
 	}
-	if r.Product.Provider != "oanda-v20" || r.Product.Instrument != "XAU_USD" || r.Product.AccountCurrency != "USD" || r.Product.PriceUnit != "USD/troy-ounce" || r.Product.QuantityUnit != "troy-ounce" || r.Product.Multiplier != "1" || r.Route.Symbol != "XAUUSD" {
+	if !bidAskProductSupported(r.Route, r.Product) {
 		return nil, binding, bidAskError("PRODUCT_UNSUPPORTED")
 	}
 	if r.Route.StrategyID == "" || len(r.Route.StrategyID) > 128 || (r.Route.RangeMethod != "zone" && r.Route.RangeMethod != "pivot") {
@@ -253,7 +270,7 @@ func prepareBidAsk(r PaperBidAskRequest, admitSource bool) (*PreparedRun, BidAsk
 	}
 	family := setupTypeFromAny(parsed.Config["setupType"])
 	dualEMA := family == "dualEmaResumption"
-	if family != string(dsl.FamilyOpeningRangeBreakout) && !dualEMA {
+	if family != string(dsl.FamilyOpeningRangeBreakout) && !(dualEMA && r.Route.Symbol == "XAUUSD") {
 		return nil, binding, bidAskError("FAMILY_UNQUALIFIED")
 	}
 	if admitSource {

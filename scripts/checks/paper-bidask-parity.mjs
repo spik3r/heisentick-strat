@@ -137,11 +137,14 @@ function request(short = false, risk = '200') {
   return r;
 }
 const entryAt = 20n * minute + 1000000000n;
-function entered(short = false, risk = '200') {
-  const r = request(short, risk);
+function admitBreakout(r, bid, ask) {
   const episode = { signalSequence: '4', admittedT: stamp(20n * minute + 100000000n), deadlineT: stamp(20n * minute + 200000000000n) };
   append(r, 'episode', episode, episode.admittedT);
-  addQuote(r, entryAt, short ? '98.8' : '101', short ? '99' : '101.2', '4');
+  addQuote(r, entryAt, bid, ask, '4');
+}
+function entered(short = false, risk = '200') {
+  const r = request(short, risk);
+  admitBreakout(r, short ? '98.8' : '101', short ? '99' : '101.2');
   return r;
 }
 function prefix(r, count) { const v = clone(r); v.records = v.records.slice(0, count); delete v.checkpoint; return v; }
@@ -356,6 +359,49 @@ function noFill(outcome) {
 }
 
 try {
+  // The first three midpoint bars establish the range before activation.
+  // Each one-pip spread is explicit. Expected USD amounts are fixed fixtures.
+  for (const { base, side, range, breakout, opening, closing, entry, exit } of [
+    { base: 'EUR', side: 'long', range: ['1.08', '1.0805', '1.0795', '1.08'],
+      breakout: ['1.08', '1.0812', '1.0799', '1.081'], opening: ['1.08095', '1.08105'],
+      closing: ['1.0831', '1.0832'], entry: '1.08106', exit: '1.08309' },
+    { base: 'GBP', side: 'short', range: ['1.26', '1.2605', '1.2595', '1.26'],
+      breakout: ['1.26', '1.2601', '1.2588', '1.259'], opening: ['1.25895', '1.25905'],
+      closing: ['1.2599', '1.26'], entry: '1.25894', exit: '1.26001' },
+    { base: 'AUD', side: 'long', range: ['0.66', '0.6605', '0.6595', '0.66'],
+      breakout: ['0.66', '0.6612', '0.6599', '0.661'], opening: ['0.66095', '0.66105'],
+      closing: ['0.6631', '0.6632'], entry: '0.66106', exit: '0.66309' },
+  ]) {
+    const r = prefix(request(false, '10.601'), 0);
+    r.route.symbol = `${base}USD`;
+    r.source = r.source.replaceAll('XAUUSD', r.route.symbol);
+    Object.assign(r.product, { instrument: `${base}_USD`, priceUnit: `USD/${base}`, quantityUnit: base });
+    Object.assign(r.economics, { quantityQuantum: '1', quantityMinimum: '1', entryFee: '0.000025',
+      exitFee: '0.000025', slippageFixed: '0.00001' });
+    r.activationFromT = stamp(15n * minute);
+    for (let i = 0; i < 3; i++) addBar(r, BigInt(i) * 5n * minute, ...range);
+    addBar(r, 15n * minute, ...breakout);
+    admitBreakout(r, ...opening);
+    const label = `fx-${r.route.symbol}-${side}`;
+    for (const v of compare(r, `${label}-entry`)) {
+      assert.equal(v.events.find((event) => event.kind === 'decision').recordSequence, '4');
+      assert.equal(v.position.side, side); assert.equal(v.position.entry, entry);
+      assert.equal(v.position.riskBudget, '10.601'); assert.equal(v.position.quantity, '10000');
+      assert.equal(v.account.paidFees, '0.25'); assert.equal(v.account.equity, '998.65');
+    }
+    addQuote(r, entryAt + 2n * minute, ...closing);
+    replay(r, `${label}-exit`, (v) => {
+      const fill = v.events.find((event) => event.kind === 'exit');
+      assert.equal(fill.price, exit); assert.equal(fill.outcome, side === 'long' ? 'target' : 'stop');
+      assert.equal(fill.basis, 'observed-liquidation-side-with-modeled-costs');
+      assert.equal(v.position, undefined); assert.equal(v.completedTrades.completed, 1);
+      assert.equal(v.completedTrades.netPnl, side === 'long' ? '19.8' : '-11.2');
+      assert.equal(v.account.paidFees, '0.5'); assert.equal(v.account.balance, side === 'long' ? '1019.8' : '988.8');
+    });
+    mutateBad(r, (v) => { v.product.quantityUnit = 'USD'; }, 'PRODUCT_UNSUPPORTED', `${label}-wrong-base-unit`);
+    mutateBad(r, (v) => { v.records[5].quote.instrument = 'XAU_USD'; }, 'QUOTE', `${label}-wrong-instrument`);
+    mutateBad(r, (v) => { v.activationFromT = stamp(20n * minute); }, 'EPISODE_STATE', `${label}-pre-activation-breakout`);
+  }
   for (const short of [false, true]) {
     const r = entered(short, '46');
     replay(r, `risk46-${short ? 'short' : 'long'}-entry`, (v) => {

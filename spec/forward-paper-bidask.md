@@ -124,9 +124,32 @@ or event IDs. A digest is an identifier, not authentication or evidence of a
 successful database transaction. The server owns authentic source/provenance
 and journal facts, including verification of the supplied artifact digest against
 the process-owned executable. The native library does not authenticate its
-caller-declared artifact identifier. The first product is attested OANDA v20 XAU_USD, USD account,
-USD per troy ounce, troy-ounce quantity, multiplier one. No currency conversion,
-real-account balance or display-precision-to-tick-size inference exists.
+caller-declared artifact identifier.
+
+The sampled model requires an attested `oanda-v20` product, a USD paper ledger
+and multiplier `"1"`. Route, instrument, price and quantity units must match
+exactly. The producer accepts these combinations.
+
+| Symbol | Instrument | Price unit | Quantity unit | Strategy and timeframe |
+|---|---|---|---|---|
+| XAUUSD | XAU_USD | USD/troy-ounce | troy-ounce | Existing ORB routes and the 4h dual EMA profile below |
+| EURUSD | EUR_USD | USD/EUR | EUR | Ordinary ORB, 5m |
+| GBPUSD | GBP_USD | USD/GBP | GBP | Ordinary ORB, 5m |
+| AUDUSD | AUD_USD | USD/AUD | AUD | Ordinary ORB, 5m |
+
+For FX, one quantity unit is one unit of the base currency. Entry and exit
+fees are USD per base unit, and fixed slippage uses the price unit above.
+No lots, currency conversion, real-account balances or tick sizes inferred
+from display precision are supported. The dated gold experiment remains
+gold-only. An executable quote must match the bound instrument and account.
+Historical bars can build the opening range, but a breakout bar must open at
+or after activation and close before its entry episode. A matching quote is
+still required for a fill.
+
+These are producer replay capabilities. The consumer must separately qualify
+the release, attest the product and costs, authenticate the operator and
+durably commit the paper run. Synthetic replay does not establish market
+coverage, deployment readiness or future profitability.
 
 Records use contiguous string sequences starting at 1, one bound epoch and
 nondecreasing durable commit times. Exactly one payload matches `kind`:
