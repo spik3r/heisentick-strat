@@ -1,0 +1,62 @@
+{
+  "formatVersion": 2,
+  "eventId": "dd6eecec-929a-42f3-a0a1-06186f207b71",
+  "runId": "e6fdc867-3617-4d83-bf60-555d99975ad9",
+  "kind": "complete",
+  "parents": [
+    "82fd5767-c0bd-4e64-bec3-49cd242ce92b"
+  ],
+  "sequence": 1,
+  "task": {
+    "repository": "spik3r/heisentick-backlog",
+    "id": "HT-243",
+    "path": "tasks/HT-243-forward-go-producer-parity-gaps.md",
+    "revision": "c1c445460728b9027607c716519f6a53e82dbd42",
+    "blob": "5cb6a3f71d6825596a96270ec84bc5a50f48982b",
+    "claim": {
+      "heading": "HT-243 USD-quoted FX sampled bid/ask producer claim — 2026-12-29",
+      "digest": "0eb0ff45c1eec214ea300359145990f5e2540697523ed9feddbff7942db3722e"
+    }
+  },
+  "repository": "spik3r/heisentick-strat",
+  "branch": "codex/ht243-fx-bidask",
+  "pullRequest": null,
+  "at": "2026-12-29T15:56:55.783Z",
+  "summary": "Add 5m ordinary ORB sampled replay for EURUSD, GBPUSD and AUDUSD with explicit USD prices per base unit. Preserve gold routes and review the four source inventory bindings.",
+  "next": "Review the producer draft and exact-head CI. Separate release, consumer pin, supported execution handoff and atomic start are outstanding.",
+  "files": [
+    "engine/paper_bidask.go",
+    "engine/paper_bidask_fx_test.go",
+    "scripts/checks/paper-bidask-parity.mjs",
+    "scripts/checks/sequential-arithmetic-schedules.json",
+    "spec/forward-paper-bidask.md",
+    "CHANGELOG.md"
+  ],
+  "validation": "Go 1.22.12 linux/arm64, gofmt clean, go vet ./..., go test ./..., 177 parse and 125 run goldens matched, Go public WASM bridge and native vs WASM 1903 comparisons, 565 resumed splits, 630 refusals. Chromium verified 81 FX results. Native ARM64 and WASM codegen schedules matched. Reviewed six-file tree d67a40f1b56c77e16c3878fbe6af70698cf939e0. No consumer activation or release evidence.",
+  "snapshot": {
+    "engine/paper_bidask.go": {
+      "blob": "cc2ac2a8abb8631ce92d28ceb51a5578f99bb4db",
+      "mode": "100644"
+    },
+    "engine/paper_bidask_fx_test.go": {
+      "blob": "21be5634af5fabaa8f8d4e06efd1d7d67f246d00",
+      "mode": "100644"
+    },
+    "scripts/checks/paper-bidask-parity.mjs": {
+      "blob": "a343b37357250eda2b8bce0918ce6a16265eefec",
+      "mode": "100644"
+    },
+    "scripts/checks/sequential-arithmetic-schedules.json": {
+      "blob": "cae156066734bf2b904dec3f9a33d0be5f1f3466",
+      "mode": "100644"
+    },
+    "spec/forward-paper-bidask.md": {
+      "blob": "136c9ea72334533f6847a6c814ba65b1cdd0774e",
+      "mode": "100644"
+    },
+    "CHANGELOG.md": {
+      "blob": "d6bc8792bbe317078f9602a5c01d5968ea876fbf",
+      "mode": "100644"
+    }
+  }
+}

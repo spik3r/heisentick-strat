@@ -6,6 +6,14 @@ version and is named here.
 
 ## [Unreleased]
 
+### USD-quoted FX paper replay (HT-243, additive minor semantics)
+
+- Admit ordinary 5m opening-range breakouts for EURUSD, GBPUSD and AUDUSD
+  in the sampled bid/ask Go model. Require exact provider instruments,
+  base-currency quantities, a USD paper ledger and multiplier one.
+  Gold routes are unchanged. This adds no live feed, broker execution,
+  consumer activation or currency conversion.
+
 ### Clock fade setup family (HT-433; additive minor semantics)
 
 - Add a native Go-only `clock fade` family: at the close of the bar that opens
